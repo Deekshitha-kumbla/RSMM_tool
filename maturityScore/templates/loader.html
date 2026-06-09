@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Mandala Loading</title>
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        font-family: "Poppins", sans-serif;
+      }
+
+      .loader-overlay {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: white;
+        z-index: 9999;
+        animation: fadeOut 1s ease 2.5s forwards;
+      }
+
+      svg {
+        width: 40vmin;
+        height: 40vmin;
+        transform: scale(0);
+        animation: mandalaGrow 2s ease-in-out forwards;
+      }
+
+      @keyframes mandalaGrow {
+        from {
+          transform: scale(0.05);
+        }
+        to {
+          transform: scale(1);
+        }
+      }
+
+      @keyframes fadeOut {
+        to {
+          opacity: 0;
+          visibility: hidden;
+        }
+      }
+
+      .loading-text {
+        margin-top: 1rem;
+        font-size: 1rem;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: #0369a1;
+        opacity: 0;
+        animation: fadeIn 1s ease 1.5s forwards;
+      }
+
+      @keyframes fadeIn {
+        to {
+          opacity: 1;
+        }
+      }
+
+      /* Optional: hide content until data ready */
+      #content {
+        opacity: 0;
+        transition: opacity 0.8s ease;
+      }
+
+      #content.visible {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Loading screen -->
+    <div class="loader-overlay" id="loader">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="g1" cx="50%" cy="50%" r="60%">
+            <stop offset="0%" stop-color="#fff" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#dbeafe" stop-opacity="0.7" />
+          </radialGradient>
+        </defs>
+
+        <g transform="translate(100,100)">
+          <circle r="80" stroke="#0ea5e9" stroke-width="3" fill="none" />
+          <circle r="60" stroke="#60a5fa" stroke-width="2" fill="none" />
+          <circle r="40" stroke="#38bdf8" stroke-width="2" fill="none" />
+          <circle r="20" stroke="#0369a1" stroke-width="3" fill="url(#g1)" />
+        </g>
+      </svg>
+      <div class="loading-text">please calm, we are fetching data</div>
+    </div>
+
+    <!-- Your Django content -->
+    <div id="content">
+      <h1>Data loaded successfully</h1>
+      <p>This content appears after the loading finishes.</p>
+    </div>
+
+    <script>
+      // Simulate fetching data from Django backend
+      setTimeout(() => {
+        document.getElementById("loader").style.display = "none";
+        document.getElementById("content").classList.add("visible");
+      }, 2500); // simulate ~2.5s fetch delay
+    </script>
+  </body>
+</html>

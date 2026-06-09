@@ -1,0 +1,297 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>RSMM Score Analyzer</title>
+    <style>
+      /* Global Styles */
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: #f0f2f5;
+        color: #333;
+      }
+
+      /* Container */
+      .container {
+        display: flex;
+        height: 100vh;
+      }
+
+      /* Sidebar */
+      .sidebar {
+        width: 220px;
+        background-color: #2c3e50;
+        color: #ecf0f1;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+      }
+      .sidebar h2 {
+        font-size: 22px;
+        margin-bottom: 25px;
+        font-weight: 600;
+      }
+      .sidebar a {
+        display: block;
+        color: #ecf0f1;
+        text-decoration: none;
+        margin: 8px 0;
+        padding: 10px 12px;
+        border-radius: 5px;
+        font-weight: 500;
+        transition: 0.2s;
+      }
+      .sidebar a:hover {
+        background-color: #34495e;
+      }
+
+      /* Main content */
+      .main-content {
+        flex: 1;
+        padding: 40px;
+        overflow-y: auto;
+      }
+
+      h1 {
+        font-size: 28px;
+        margin-bottom: 15px;
+        color: #1a1a1a;
+      }
+
+      p {
+        font-size: 16px;
+        line-height: 1.6;
+        margin-bottom: 12px;
+      }
+
+      input[type="text"] {
+        width: 100%;
+        max-width: 450px;
+        padding: 12px;
+        margin-bottom: 12px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        font-size: 15px;
+      }
+
+      button {
+        background-color: #2980b9;
+        color: white;
+        border: none;
+        padding: 12px 18px;
+        border-radius: 6px;
+        font-size: 15px;
+        cursor: pointer;
+        transition: 0.2s;
+      }
+      button:hover {
+        background-color: #3498db;
+      }
+
+      /* RSMM Visualization Card */
+      .rsmm-image {
+        margin: 30px 0;
+        background: #fff;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+      }
+      .rsmm-image h3 {
+        text-align: center;
+        margin-bottom: 20px;
+        font-size: 20px;
+        color: #2c3e50;
+      }
+      .rsmm-image iframe {
+        width: 100%;
+        height: 450px;
+        border-radius: 10px;
+        border: 1px solid #ccc;
+        box-shadow: 0 0 6px rgba(0, 0, 0, 0.1);
+      }
+
+      /* Form spacing */
+      form {
+        margin-top: 15px;
+      }
+      form p {
+        margin-bottom: 10px;
+        font-weight: 500;
+      }
+
+      /* Loading Overlay */
+      #loadingOverlay1 {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.8);
+        z-index: 9999;
+        overflow: hidden;
+      }
+      #particleCanvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      .loading-text {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 100%;
+        text-align: center;
+        font-size: 1.3em;
+        font-weight: 600;
+        color: #03a9f4;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- Sidebar -->
+      <div class="sidebar">
+        <h2>RSMM</h2>
+        <a href="#">Home</a>
+        <a href="#">Contact</a>
+        <a href="#">More Details</a>
+      </div>
+
+      <!-- Main Content -->
+      <div class="main-content">
+        <h1>Research Software Project Management (RSMM) Score Calculator</h1>
+        <p>
+          This tool evaluates software maturity based on software engineering,
+          research software engineering, and open-source best practices.
+        </p>
+        <p>
+          It considers commit activity, contributors, licensing, testing, CI/CD,
+          and more.
+        </p>
+
+        <!-- RSMM Visualization -->
+        <div class="rsmm-image">
+          <h3>RSMM</h3>
+          <iframe src="{% url 'rsmm_focus_view' %}"></iframe>
+        </div>
+
+        <!-- Repository Forms -->
+        <p>
+          Check results for selected repositories or enter a GitHub repo URL:
+        </p>
+
+        <form
+          id="allRepoForm"
+          method="post"
+          action="{% url 'check_score_db' %}"
+        >
+          {% csrf_token %}
+          <button type="submit">Check All Selected Repos</button>
+        </form>
+
+        <br />
+
+        <form id="scoreForm" method="post" action="{% url 'check_score' %}">
+          {% csrf_token %}
+          <input
+            type="text"
+            name="repo_url"
+            placeholder="Enter GitHub repository URL"
+            required
+          />
+          <button type="submit" id="submitBtn">Check Score</button>
+        </form>
+
+        <!-- Loading Overlay -->
+        <div id="loadingOverlay1">
+          <canvas id="particleCanvas"></canvas>
+          <div class="loading-text">Fetching data, please wait...</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const overlay = document.getElementById("loadingOverlay1");
+      const canvas = document.getElementById("particleCanvas");
+      const ctx = canvas.getContext("2d");
+
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const particleCount = 120;
+      const particles = [];
+      for (let i = 0; i < particleCount; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          vx: (Math.random() - 0.5) * 0.5,
+          vy: (Math.random() - 0.5) * 0.5,
+          radius: Math.random() * 3 + 1,
+          alpha: Math.random() * 0.8 + 0.2,
+          deltaAlpha: Math.random() * 0.005 + 0.002,
+        });
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let p of particles) {
+          p.alpha += p.deltaAlpha;
+          if (p.alpha > 1 || p.alpha < 0.1) p.deltaAlpha *= -1;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(54,214,255,${p.alpha})`;
+          ctx.fill();
+        }
+        const maxDistance = 120;
+        for (let i = 0; i < particles.length; i++) {
+          for (let j = i + 1; j < particles.length; j++) {
+            const dx = particles[i].x - particles[j].x;
+            const dy = particles[i].y - particles[j].y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < maxDistance) {
+              const lineAlpha = (1 - dist / maxDistance) * 0.4;
+              ctx.strokeStyle = `rgba(54,214,255,${lineAlpha})`;
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(particles[i].x, particles[i].y);
+              ctx.lineTo(particles[j].x, particles[j].y);
+              ctx.stroke();
+            }
+          }
+        }
+        for (let p of particles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0) p.x = canvas.width;
+          if (p.x > canvas.width) p.x = 0;
+          if (p.y < 0) p.y = canvas.height;
+          if (p.y > canvas.height) p.y = 0;
+        }
+        requestAnimationFrame(animate);
+      }
+      animate();
+
+      // Show overlay on form submit
+      const form = document.getElementById("scoreForm");
+      form.addEventListener("submit", () => (overlay.style.display = "block"));
+
+      window.addEventListener("resize", () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      });
+
+      // Hide overlay on page show (back nav)
+      window.addEventListener("pageshow", () => {
+        overlay.style.display = "none";
+      });
+    </script>
+  </body>
+</html>

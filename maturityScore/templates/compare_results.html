@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Compare RSMM Scores{% endblock %}
+
+{% block content %}
+<h1 style="text-align:center; color:#1f3a5f;">Repository Comparison - Radar Chart</h1>
+<div style="max-width:800px; margin:auto;">
+    <canvas id="radarChart"></canvas>
+</div>
+
+
+<div id="practice-details" style="max-width:900px; margin:auto;"></div>
+
+<h2 style="text-align:center; margin-top:50px;">Followed Practices Across Repositories</h2>
+<div style="max-width:1000px; margin:auto;">
+    <canvas id="practiceChart"></canvas>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Radar chart
+const chartData = {{ chart_data|safe }};
+const categoryDetails = {{ category_details|safe }};
+
+const ctxRadar = document.getElementById('radarChart').getContext('2d');
+new Chart(ctxRadar, {
+    type: 'radar',
+    data: chartData,
+    options: {
+        responsive: true,
+        plugins: {
+            title: { display: true, text: 'Number of Practices Followed per Focus Area' },
+            legend: { position: 'bottom' },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        const repo = context.dataset.label;
+                        const completed = context.dataset.data[context.dataIndex];
+                        return repo + ': ' + completed + ' practices';
+                    }
+                }
+            }
+        },
+        scales: { r: { beginAtZero: true } },
+        onClick: (evt, elements) => {
+            if (!elements.length) return;
+            const element = elements[0];
+            const datasetIndex = element.datasetIndex;
+            const index = element.index;
+            const repo = chartData.datasets[datasetIndex].label;
+            const category = chartData.labels[index];
+            const subcategories = categoryDetails[repo][category];
+
+            let html = `<h3>${repo} - ${category}</h3><ul>`;
+            for (let sub in subcategories) {
+                for (let task in subcategories[sub]) {
+                    const done = subcategories[sub][task] ? '✅' : '❌';
+                    html += `<li>${done} ${sub}: ${task}</li>`;
+                }
+            }
+            html += "</ul>";
+            document.getElementById('practice-details').innerHTML = html;
+        }
+    }
+});
+
+// Aggregated horizontal bar chart
+const practiceLabels = {{ practice_labels|safe }};
+const practiceCounts = {{ practice_values|safe }};
+const totalRepos = {{ repos|length }};
+
+// sort descending
+const combined = practiceLabels.map((label, i) => ({ label, count: practiceCounts[i] }));
+combined.sort((a,b) => b.count - a.count);
+const sortedLabels = combined.map(x => x.label);
+const sortedCounts = combined.map(x => x.count);
+
+const ctxBar = document.getElementById('practiceChart').getContext('2d');
+new Chart(ctxBar, {
+    type: 'bar',
+    data: {
+        labels: sortedLabels,
+        datasets: [{
+            label: '# of Repositories Following',
+            data: sortedCounts,
+            backgroundColor: sortedCounts.map(c => `rgba(30, 58, 95, ${0.3 + 0.7 * c/totalRepos})`),
+            borderColor: 'rgba(30, 58, 95, 1)',
+            borderWidth: 1
+        }]
+    },
+    options: {
+        indexAxis: 'y',
+        responsive: true,
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        const count = context.raw;
+                        const percent = ((count / totalRepos) * 100).toFixed(1);
+                        return `${count} repos (${percent}%)`;
+                    }
+                }
+            },
+          
+        },
+        scales: {
+            x: { beginAtZero: true, title: { display: true, text: 'Number of Repositories' } },
+            y: { ticks: { autoSkip: false } }
+        }
+    }
+});
+</script>
+{% endblock %}

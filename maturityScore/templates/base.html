@@ -1,0 +1,143 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <meta charset="UTF-8" />
+    <title>{% block title %}RSMM Score Analyzer{% endblock %}</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body,
+      html {
+        height: 100%;
+        font-family: Arial, sans-serif;
+        background-color: #f4f4f4;
+      }
+
+      .container {
+        display: flex;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      /* Sidebar */
+      .sidebar {
+        width: 220px;
+        background-color: #2c3e50;
+        color: white;
+        display: flex;
+        flex-direction: column;
+        padding: 20px;
+      }
+
+      .sidebar-header h2 {
+        color: #ecf0f1;
+        font-size: 20px;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .sidebar nav a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #ecf0f1;
+        text-decoration: none;
+        padding: 8px 12px;
+        border-radius: 5px;
+        transition: background 0.2s;
+        margin-bottom: 10px;
+      }
+
+      .sidebar nav a:hover,
+      .sidebar nav a.active {
+        background-color: #2288f5ff;
+      }
+
+      .sidebar i {
+        font-size: 18px;
+      }
+
+      /* Main content */
+      .main-content {
+        flex: 1;
+        padding: 30px;
+        background-color: #fff;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        overflow: hidden;
+      }
+
+      .main-scrollable {
+        flex: 1;
+        overflow-y: auto;
+        padding-right: 10px;
+      }
+
+      .main-scrollable::-webkit-scrollbar {
+        width: 6px;
+      }
+      .main-scrollable::-webkit-scrollbar-thumb {
+        background-color: rgba(31, 58, 95, 0.5);
+        border-radius: 4px;
+      }
+      .main-scrollable::-webkit-scrollbar-track {
+        background-color: rgba(0, 0, 0, 0.05);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="sidebar">
+        <div class="sidebar-header">
+          <h2>
+            <img
+              src="{% static 'img/logo.png' %}"
+              alt="RSMM Logo"
+              style="width: 40px; height: 40px"
+            />
+            RSMM
+          </h2>
+        </div>
+
+        <!-- Dynamic active links -->
+        <nav>
+          <a
+            href="{% url 'home' %}"
+            class="{% if request.resolver_match.url_name == 'home' %}active{% endif %}"
+          >
+            <i class="fas fa-home"></i> Home
+          </a>
+
+          <a> <i class="fas fa-envelope"></i> Contact </a>
+
+          <a
+            href="{% url 'more_details' %}"
+            class="{% if request.resolver_match.url_name == 'more_details' %}active{% endif %}"
+          >
+            <i class="fas fa-info-circle"></i> More Details
+          </a>
+
+          <a> <i class="fas fa-cog"></i> Settings </a>
+
+          <a> <i class="fas fa-search"></i> Search </a>
+        </nav>
+      </div>
+
+      <div class="main-content">
+        <div class="main-scrollable">{% block content %}{% endblock %}</div>
+      </div>
+    </div>
+  </body>
+</html>
