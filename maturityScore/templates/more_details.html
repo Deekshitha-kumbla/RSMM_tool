@@ -1,0 +1,160 @@
+{% extends "base.html" %} {% block content %}
+<style>
+  /* Container styling */
+  .page-container {
+    max-width: 1200px;
+    margin: 40px auto;
+    padding: 20px;
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 2rem;
+    color: #0a3d62;
+    margin-bottom: 30px;
+    font-weight: 600;
+  }
+
+  /* Search bar */
+  .search-box {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+
+  .search-box input {
+    width: 60%;
+    padding: 10px 15px;
+    font-size: 1rem;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    transition: 0.3s ease;
+  }
+
+  .search-box input:focus {
+    border-color: #007acc;
+    box-shadow: 0 0 6px rgba(0, 122, 204, 0.3);
+    outline: none;
+  }
+
+  /* Table styling */
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  th {
+    background: #007acc;
+    color: #fff;
+    padding: 14px 10px;
+    text-align: left;
+    font-size: 1rem;
+  }
+
+  td {
+    padding: 14px 12px;
+    border-bottom: 1px solid #e6e6e6;
+    vertical-align: top;
+  }
+
+  tr:nth-child(even) {
+    background-color: #f9fbfd;
+  }
+
+  tr:hover {
+    background-color: #e6f2ff;
+  }
+
+  /* Nested lists */
+  ul,
+  ol {
+    margin: 6px 0 0 18px;
+    padding: 0;
+  }
+
+  li {
+    margin-bottom: 4px;
+  }
+
+  /* No results */
+  .no-data {
+    text-align: center;
+    color: #666;
+    font-size: 1.1rem;
+    margin-top: 20px;
+  }
+</style>
+
+<div class="page-container">
+  <h1>RSMM Practices Details</h1>
+
+  <div class="search-box">
+    <input
+      type="text"
+      id="searchInput"
+      placeholder="🔍 Search practices or descriptions..."
+    />
+  </div>
+
+  {% if practices %}
+  <table id="practicesTable">
+    <thead>
+      <tr>
+        <th>Practice Name</th>
+        <th>Description</th>
+        <th>Keyword Collection</th>
+        <th>Files Searched</th>
+        <th>Top 10 Sources</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for practice in practices %}
+      <tr>
+        <td><strong>{{ practice.name }}</strong></td>
+        <td>{{ practice.description }}</td>
+        <td>{{ practice.keyword_method }}</td>
+        <td>
+          <ul>
+            {% for file in practice.files_searched %}
+            <li>{{ file }}</li>
+            {% endfor %}
+          </ul>
+        </td>
+        <td>
+          <ol>
+            {% for source in practice.top_sources|slice:":10" %}
+            <li>{{ source }}</li>
+            {% endfor %}
+          </ol>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="no-data">No practices found.</p>
+  {% endif %}
+</div>
+
+<script>
+  // Simple live search
+  const searchInput = document.getElementById("searchInput");
+  searchInput.addEventListener("keyup", function () {
+    const filter = searchInput.value.toLowerCase();
+    const rows = document.querySelectorAll("#practicesTable tbody tr");
+
+    rows.forEach((row) => {
+      const name = row.cells[0].textContent.toLowerCase();
+      const desc = row.cells[1].textContent.toLowerCase();
+      row.style.display =
+        name.includes(filter) || desc.includes(filter) ? "" : "none";
+    });
+  });
+</script>
+{% endblock %}

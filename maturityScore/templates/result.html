@@ -1,0 +1,576 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}RSMM Score Result{% endblock %}
+
+{% block content %}
+<style>
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background-color: #f0f4f8;
+    padding: 20px;
+}
+
+/* 🔹 LLM Toggle Button (top-right) */
+.llm-toggle-container {
+    position: absolute;
+    top: 20px;
+    right: 30px;
+}
+.llm-toggle-container button {
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: none;
+    background-color: #1f3a5f;
+    color: white;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.2s;
+}
+.llm-toggle-container button:hover {
+    background-color: #16304a;
+}
+
+h1 {
+    text-align: center;
+    color: #1f3a5f;
+    margin-bottom: 30px;
+}
+
+.repo-title {
+    text-align: center;
+    font-size: 22px;
+    font-weight: 700;
+    color: #1f3a5f;
+    margin-bottom: 20px;
+}
+
+.versions {
+    text-align: center;
+    margin-bottom: 30px;
+}
+.versions button {
+    margin: 5px;
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid #1f3a5f;
+    cursor: pointer;
+    background-color: #fff;
+}
+
+
+.cards-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+}
+
+.card {
+    background-color: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+    max-height: 80px;
+    cursor: pointer;
+    transition: max-height 0.4s ease;
+    overflow: hidden;
+}
+.card.open { max-height: 80vh; }
+
+.card h2 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1f3a5f;
+    margin-bottom: 10px;
+}
+
+  .card-content {
+    flex: 1;
+    overflow-y: auto;
+    max-height: 300px;
+    padding-right: 5px;
+  }
+   .card-content::-webkit-scrollbar-thumb {
+    background-color: rgba(31,58,95,0.5);
+    border-radius: 4px;
+  }
+  .card-content::-webkit-scrollbar-track {
+    background-color: rgba(0,0,0,0.05);
+  }
+.versions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 16px;
+    margin-top: 20px;
+}
+.version-card {
+    background: #f5f7fa;
+    border-radius: 12px;
+    padding: 12px;
+    border: 1px solid #ddd;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.version-header {
+    display: flex;
+    flex-direction: column;
+}
+
+.version-name {
+    font-weight: bold;
+    font-size: 16px;
+}
+
+.version-date {
+    font-size: 12px;
+    color: #666;
+}
+.dropbtn {
+    background: #4a90e2;
+    color: white;
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.dropdown {
+    position: relative;
+    display: inline-block;
+}
+
+.dropdown-content {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 100%;
+    background: white;
+    min-width: 140px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    z-index: 9999;
+    padding: 5px 0;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+/* keep menu open when hovering menu itself */
+.dropdown:hover .dropdown-content {
+    display: block;
+}
+
+/* IMPORTANT: prevents flicker when moving mouse into menu */
+.dropdown-content:hover {
+    display: block;
+}
+
+.dropdown-content a {
+    display: block;
+    padding: 8px 12px;
+    text-decoration: none;
+    color: black;
+}
+
+.dropdown-content a:hover {
+    background: #f0f0f0;
+}
+.upload-section {
+  background: #f8fafc;
+  padding: 20px;
+  border-radius: 12px;
+  margin: 20px 0;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+}
+
+.upload-text {
+    background: #f0f7ff;
+    border-left: 4px solid #4f46e5;
+    padding: 12px 16px;
+    border-radius: 8px;
+    color: #1f2937;
+    font-size: 18px;
+    line-height: 1.6;
+    margin-bottom: 15px;
+}
+
+.upload-form {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+/* Hide default file input */
+.file-label input[type="file"] {
+  display: none;
+}
+
+
+.file-label {
+  background: #e5e7eb;
+  padding: 10px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: 0.3s;
+}
+
+.file-label:hover {
+  background: #d1d5db;
+}
+
+.upload-btn {
+  background: #4f46e5;
+  color: white;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: 0.3s;
+}
+
+.upload-btn:hover {
+  background: #4338ca;
+}
+
+.toast {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    color: white;
+    font-weight: 500;
+    z-index: 9999;
+    animation: fadein 0.3s ease;
+}
+
+.toast.success {
+    background: #4CAF50;
+}
+
+.toast.error {
+    background: #f44336;
+}
+
+@keyframes fadein {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+details.sub-category {
+    margin-bottom: 10px;
+    background-color: #f7f9fb;
+    border-left: 3px solid #1f3a5f50;
+    border-radius: 6px;
+    padding: 8px 12px;
+}
+
+ul.task-list {
+    list-style: none;
+    padding-left: 0;
+}
+
+
+ul.task-list li.completed { color: green; }
+ul.task-list li.not-completed { color: red; text-decoration: line-through; }
+</style>
+{% if messages %}
+  {% for message in messages %}
+    <div class="toast {{ message.tags }}">
+      {{ message }}
+    </div>
+  {% endfor %}
+{% endif %}
+
+
+<h1>RSMM Score Results</h1>
+<div class="repo-title">
+    <a href="{{ repo_url }}" target="_blank">{{ repo_name }}</a>
+</div>
+<h3 id="version-title">
+    Current Version: v{{ current_version }}
+</h3>
+<div class="versions-grid">
+  {% for v in versions %}
+  <div class="version-card">
+
+    <div class="version-header">
+      <span class="version-name">{{ v.version_name }}</span>
+      <span class="version-date">{{ v.created_at|date:"Y-m-d H:i" }}</span>
+    </div>
+
+    <div class="dropdown">
+      <button class="dropbtn">⋮</button>
+
+      <div class="dropdown-content">
+        <a href="/load-version/{{ v.id }}/">🔍 View</a>
+        <a href="/download/{{ v.id }}/">⬇ Download</a>
+      </div>
+    </div>
+
+  </div>
+  {% endfor %}
+</div>
+
+<div class="upload-section">
+
+  <p class="upload-text">
+    If you think some of the results are not matching, you can download the latest version,
+    update it, and upload it back to the system.
+  </p>
+
+  <form action="/upload-excel/" method="POST" enctype="multipart/form-data" class="upload-form">
+    {% csrf_token %}
+    <label class="file-label">
+  📁 Choose Excel File
+  <input type="file" id="excel-file" name="excel_file" required>
+</label>
+
+<span id="file-name">No file chosen</span>
+    <button type="submit" class="upload-btn">
+      ⬆ Upload Excel
+    </button>
+  </form>
+
+</div>
+
+<!-- 🔘 LLM BUTTON -->
+<div class="llm-toggle-container">
+  <button onclick="toggleLLM()">🧠 LLM</button>
+</div>
+<!--will delete-->
+<!--div class="button-container" style="margin-bottom: 20px;">
+  <form method="post" action="{% url 'load_llm_data_db' %}">
+    {% csrf_token %}
+    <button type="submit" class="generate-table">
+      Run LLM Analysis
+    </button>
+  </form>
+</div>
+<div class="button-container" style="margin-bottom: 20px;">
+    <a href="{% url 'export_llm_excel' %}" class="btn btn-success">
+    Download LLM Excel
+</a>
+  
+</div-->
+
+
+<!-- 🔹 MAIN RESULT -->
+
+<div id="main-section" class="cards-container">
+
+    {% for top_category_data in top_categories %}
+    <div class="card" onclick="toggleCard(this)">
+
+        <h2>
+            {{ top_category_data.name }}
+            ({{ top_category_data.completed }}/{{ top_category_data.total }})
+        </h2>
+
+        <div class="card-content" onclick="event.stopPropagation();">
+
+            {% for subcategory_name, tasks_dict in top_category_data.subcategories.items %}
+            <details>
+                <summary>{{ subcategory_name }}</summary>
+
+                <ul>
+                    {% for task_name, done in tasks_dict.items %}
+                    <li>
+                        {% if done %}✅{% else %}❌{% endif %}
+                        {{ task_name }}
+                    </li>
+                    {% endfor %}
+                </ul>
+
+            </details>
+            {% endfor %}
+
+        </div>
+
+    </div>
+    {% empty %}
+        <p>No data available</p>
+    {% endfor %}
+
+</div>
+
+
+<!-- 🔹 LLM RESULT -->
+<div id="llm-section" class="cards-container" style="display:none;">
+    <p style="text-align:center;">Click LLM to load data...</p>
+</div>
+
+<!-- 🔹 SCRIPTS -->
+<script>
+setTimeout(() => {
+    const toasts = document.querySelectorAll(".toast");
+    toasts.forEach(t => t.style.display = "none");
+}, 3000);
+</script>
+ <script>
+  const fileInput = document.getElementById("excel-file");
+  const fileName = document.getElementById("file-name");
+
+  fileInput.addEventListener("change", function () {
+    if (this.files.length > 0) {
+      fileName.textContent = this.files[0].name;
+    } else {
+      fileName.textContent = "No file chosen";
+    }
+  });
+</script>
+<script>
+let llmLoaded = false;
+
+function toggleCard(card) {
+    card.classList.toggle('open');
+}
+
+function toggleLLM() {
+    const main = document.getElementById("main-section");
+    const llm = document.getElementById("llm-section");
+    const btn = document.querySelector(".llm-toggle-container button");
+
+    if (llm.style.display === "none") {
+
+        main.style.display = "none";
+        llm.style.display = "grid";
+        btn.innerText = "📊 Analysis";
+
+        // 🔥 CALL BACKEND ONLY ONCE
+        if (!llmLoaded) {
+
+            // optional loading state
+            llm.innerHTML = "<p style='text-align:center;'>Loading LLM data...</p>";
+
+            fetch(`/load-llm/?repo_url={{ repo_url|urlencode }}`)
+                .then(response => response.json())
+                .then(data => {
+                    console.log("LLM DATA:", data);
+
+                    if (data.status === "success") {
+                        renderLLMData(data.llm_data);
+                        llmLoaded = true;
+                    } else {
+                        llm.innerHTML = "<p>Error loading LLM data</p>";
+                    }
+                })
+                .catch(error => {
+                    console.error(error);
+                    llm.innerHTML = "<p>Something went wrong</p>";
+                });
+        }
+
+    } else {
+        llm.style.display = "none";
+        main.style.display = "grid";
+        btn.innerText = "🧠 LLM";
+    }
+}
+
+function renderLLMData(data) {
+    const container = document.getElementById("llm-section");
+
+    if (!data || data.length === 0) {
+        container.innerHTML = "<p style='text-align:center;'>No LLM data available</p>";
+        return;
+    }
+
+    let html = "";
+
+    data.forEach(category => {
+        html += `
+        <div class="card" onclick="toggleCard(this)">
+            <h2>${category.name} (${category.completed}/${category.total})</h2>
+            <div class="card-content" onclick="event.stopPropagation();">
+        `;
+
+        for (const subcat in category.subcategories) {
+            html += `
+            <details class="sub-category">
+                <summary>${subcat}</summary>
+                <ul class="task-list">
+            `;
+
+            const tasks = category.subcategories[subcat];
+
+            for (const task in tasks) {
+                const value = tasks[task];
+                html += `
+                <li class="${value ? 'completed' : 'not-completed'}">
+                    ${value ? '✅' : '❌'} ${task}
+                </li>`;
+            }
+
+            html += `</ul></details>`;
+        }
+
+        html += `</div></div>`;
+    });
+
+    container.innerHTML = html;
+}
+</script>
+<script>
+<script>
+function loadVersion(version) {
+    fetch(`/load-version/${version}/?repo_url={{ repo_url }}`)
+        .then(response => response.json())
+        .then(data => {
+
+            // ✅ Update version title
+            document.getElementById("version-title").innerText =
+                "Current Version: " + data.version;
+
+            // ✅ Replace cards
+            const container = document.getElementById("main-section");
+            container.innerHTML = "";
+
+            data.top_categories.forEach(cat => {
+                let html = `
+                    <div class="card">
+                        <h2>${cat.name} (${cat.completed}/${cat.total})</h2>
+                        <div class="card-content">
+                `;
+
+                for (const [sub, tasks] of Object.entries(cat.subcategories)) {
+                    html += `<details><summary>${sub}</summary><ul>`;
+
+                    for (const [task, done] of Object.entries(tasks)) {
+                        html += `<li>${done ? "✅" : "❌"} ${task}</li>`;
+                    }
+
+                    html += `</ul></details>`;
+                }
+
+                html += `</div></div>`;
+                container.innerHTML += html;
+            });
+
+        });
+}
+</script>
+</script>
+<div>
+<div class="button-container" style="text-align:center; margin-bottom: 30px;">
+  <form method="post" action="{% url 'generate_table' %}" id="generate-table-form">
+    {% csrf_token %}
+    <!-- Pass current repo URL -->
+    <input type="hidden" name="selected_repos" id="selected_repos_input" value='["{{ repo_url }}"]'>
+    <button type="submit" class="generate-table"
+            style="padding:10px 20px; border-radius:8px; background-color:#1f3a5f; color:white; border:none; cursor:pointer;">
+        Generate Table View
+    </button>
+  </form>
+</div>
+</div>
+
+
+{% endblock %}

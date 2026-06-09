@@ -1,0 +1,381 @@
+{% extends "base.html" %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}All RSMM Score Results{% endblock %}
+
+{% block content %}
+<style>
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background-color: #f0f4f8;
+    padding: 20px;
+  }
+
+  h1 {
+    text-align: center;
+    color: #1f3a5f;
+    margin-bottom: 30px;
+  }
+
+  .repo-section {
+    margin-bottom: 50px;
+  }
+
+  .repo-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #1f3a5f;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  .repo-checkbox {
+    margin-right: 10px;
+    transform: scale(1.2);
+    cursor: pointer;
+  }
+
+  .cards-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+  }
+
+  .card {
+    background-color: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+    max-height: 80px;
+    cursor: pointer;
+    transition: max-height 0.4s ease;
+    overflow: hidden;
+  }
+
+  .card.open { max-height: 80vh; }
+
+  .card h2 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1f3a5f;
+    margin-bottom: 10px;
+  }
+
+  .card-content {
+    flex: 1;
+    overflow-y: auto;
+    max-height: 300px;
+    padding-right: 5px;
+  }
+
+  .card-content::-webkit-scrollbar {
+    width: 6px;
+  }
+  .card-content::-webkit-scrollbar-thumb {
+    background-color: rgba(31,58,95,0.5);
+    border-radius: 4px;
+  }
+  .card-content::-webkit-scrollbar-track {
+    background-color: rgba(0,0,0,0.05);
+  }
+
+  details.sub-category {
+    margin-bottom: 10px;
+    background-color: #f7f9fb;
+    border-left: 3px solid #1f3a5f50;
+    border-radius: 6px;
+    padding: 8px 12px;
+  }
+  details.sub-category summary {
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  ul.task-list {
+    list-style: none;
+    padding-left: 0;
+    margin-top: 8px;
+  }
+  ul.task-list li {
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+    padding: 4px 6px;
+    border-bottom: 1px solid #e1e4e8;
+    border-radius: 4px;
+    margin-bottom: 4px;
+    flex-wrap: wrap;
+  }
+  ul.task-list li.completed {
+    color: #27ae60;
+    font-weight: 500;
+  }
+  ul.task-list li.not-completed {
+    color: #c0392b;
+    text-decoration: line-through;
+    font-weight: 500;
+  }
+  ul.task-list li span.icon {
+    margin-right: 8px;
+    font-size: 16px;
+  }
+
+  /* Generate Table button */
+  .button-container {
+    text-align: center;
+    margin-top: 20px;
+  }
+  button.generate-table {
+    padding: 10px 22px;
+    background-color: #1f3a5f;
+    border: none;
+    color: white;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: background-color 0.2s;
+  }
+  button.generate-table:hover {
+    background-color: #16304a;
+  }
+
+  /* Bottom-right Compare Panel */
+  #compare-panel {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 260px;
+    background-color: #1f3a5f;
+    color: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    z-index: 1000;
+    overflow: hidden;
+    font-family: "Segoe UI", sans-serif;
+  }
+
+  #compare-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  #panel-toggle {
+    font-size: 14px;
+    transition: transform 0.3s;
+  }
+
+  #compare-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease;
+    padding: 0 10px 10px 10px;
+  }
+
+  #selected-repos {
+    margin-top: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  #selected-repos div {
+    background-color: #ffce00;
+    color: #1f3a5f;
+    padding: 3px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  #selected-repos div span.close-btn {
+    margin-left: 6px;
+    cursor: pointer;
+    font-weight: bold;
+  }
+
+  #compare-button-bottom {
+    width: 100%;
+    margin-top: 6px;
+    background-color: #ffce00;
+    color: #1f3a5f;
+    border: none;
+    padding: 6px 0;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 12px;
+    transition: background 0.2s;
+  }
+
+  #compare-button-bottom:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+</style>
+
+<h1>RSMM Scores for All Repositories</h1>
+
+{% for repo_url, score in all_scores.items %}
+<div class="repo-section">
+  <div class="repo-title">
+    <input type="checkbox" class="repo-checkbox" name="compareRepo" value="{{ repo_url }}">
+    <span>{{ repo_names|get:repo_url }}</span>
+  </div>
+
+  {% if score.Error|default:"" %}
+    <p style="color:red; text-align:center;">Error: {{ score.Error }}</p>
+  {% else %}
+    <div class="cards-container">
+      {% for top_category_data in score.top_categories %}
+      <div class="card" onclick="toggleCard(this)">
+        <h2>{{ top_category_data.name }} ({{ top_category_data.completed }}/{{ top_category_data.total }})</h2>
+
+        <div class="card-content" onclick="event.stopPropagation();">
+          {% for subcategory_name, tasks_dict in top_category_data.subcategories.items %}
+          <details class="sub-category">
+            <summary>{{ subcategory_name }}</summary>
+            <ul class="task-list">
+              {% for task_name, done in tasks_dict.items %}
+              <li class="{% if done %}completed{% else %}not-completed{% endif %}">
+                <span class="icon">{% if done %}✅{% else %}❌{% endif %}</span>
+                {{ task_name }}
+              </li>
+              {% endfor %}
+            </ul>
+          </details>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% endfor %}
+
+<!-- Generate Table button -->
+<div class="button-container">
+  <form method="post" action="{% url 'generate_table' %}" id="generate-table-form">
+    {% csrf_token %}
+    <input type="hidden" name="selected_repos" id="selected_repos_input">
+    <button type="submit" class="generate-table">Generate Table View</button>
+  </form>
+</div>
+<script>
+document.getElementById('generate-table-form').addEventListener('submit', function(e){
+    // collect all checked repositories
+    const selected = Array.from(document.querySelectorAll('input[name="compareRepo"]:checked'))
+                          .map(cb => cb.value);
+    if (selected.length === 0) {
+        alert("Select at least one repository to generate the table.");
+        e.preventDefault(); // prevent form submission
+        return;
+    }
+    // store them in hidden input
+    document.getElementById('selected_repos_input').value = JSON.stringify(selected);
+});
+</script>
+<a href="{% url 'export_excel' %}" class="btn btn-success">
+    Download Excel
+</a>
+<!-- Bottom-right Compare Panel -->
+<div id="compare-panel">
+  <div id="compare-header" onclick="toggleComparePanel()">
+    <span>Compare</span>
+    <span id="panel-toggle">▼</span>
+  </div>
+  <div id="compare-content">
+    <p id="compare-message">Select 2 or more repositories.</p>
+    <div id="selected-repos"></div>
+    <button id="compare-button-bottom" onclick="compareSelectedBottom()" disabled>Compare</button>
+  </div>
+</div>
+
+<script>
+let selectedRepos = new Set();
+let panelExpanded = false;
+const repoNamesMap = {{ repo_names|safe }};
+
+// Load previously selected repos from sessionStorage
+function loadSelectedRepos() {
+    const stored = JSON.parse(sessionStorage.getItem('selectedRepos') || "[]");
+    selectedRepos = new Set(stored);
+
+    document.querySelectorAll('input[name="compareRepo"]').forEach(cb => {
+        cb.checked = selectedRepos.has(cb.value);
+        cb.addEventListener('change', handleCheckboxChange);
+    });
+
+    updateComparePanel();
+}
+
+function handleCheckboxChange(e) {
+    const url = e.target.value;
+    if (e.target.checked) selectedRepos.add(url);
+    else selectedRepos.delete(url);
+    sessionStorage.setItem('selectedRepos', JSON.stringify(Array.from(selectedRepos)));
+    updateComparePanel();
+}
+
+function updateComparePanel() {
+    const container = document.getElementById('selected-repos');
+    container.innerHTML = '';
+    selectedRepos.forEach(url => {
+        const name = repoNamesMap[url] || url;
+        const div = document.createElement('div');
+        div.textContent = name;
+
+        const closeBtn = document.createElement('span');
+        closeBtn.textContent = '×';
+        closeBtn.className = 'close-btn';
+        closeBtn.addEventListener('click', () => {
+            selectedRepos.delete(url);
+            const checkbox = document.querySelector(`input[name="compareRepo"][value="${url}"]`);
+            if (checkbox) checkbox.checked = false;
+            sessionStorage.setItem('selectedRepos', JSON.stringify(Array.from(selectedRepos)));
+            updateComparePanel();
+        });
+
+        div.appendChild(closeBtn);
+        container.appendChild(div);
+    });
+
+    const btn = document.getElementById('compare-button-bottom');
+    const msg = document.getElementById('compare-message');
+    if (selectedRepos.size >= 2) {
+        btn.disabled = false;
+        msg.textContent = `Ready to compare ${selectedRepos.size} repositories`;
+    } else {
+        btn.disabled = true;
+        msg.textContent = "Select 2 or more repositories.";
+    }
+}
+
+function toggleComparePanel() {
+    panelExpanded = !panelExpanded;
+    const content = document.getElementById('compare-content');
+    const toggle = document.getElementById('panel-toggle');
+    content.style.maxHeight = panelExpanded ? '200px' : '0';
+    toggle.textContent = panelExpanded ? '▲' : '▼';
+}
+
+function compareSelectedBottom() {
+    if (selectedRepos.size < 2) return;
+    const query = Array.from(selectedRepos).map(r => `repos=${encodeURIComponent(r)}`).join('&');
+    window.location.href = `/compare/?${query}`;
+}
+
+function toggleCard(card) { card.classList.toggle('open'); }
+
+window.addEventListener('load', loadSelectedRepos);
+</script>
+{% endblock %}
