@@ -1,9 +1,6 @@
-# Ignore environment variables
-.env
-
-# Ignore Python cache
-*.pyc
-__pycache__/
-
-# Ignore virtual environment
 venv/
+.env
+__pycache__/
+*.pyc
+staticfiles/
+db.sqlite3
